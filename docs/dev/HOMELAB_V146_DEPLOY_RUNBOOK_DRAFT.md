@@ -46,6 +46,19 @@ Record required metadata:
 3. Start rollout with controlled restart order (API/MCP/Web) and readiness checks between stages.
 4. Record deployed SHA and effective container image digests.
 
+Draft command template (MUST be validated/adapted by Avner before use):
+
+  MERGED_SHA=<exact-merged-sha>
+  test -n "$MERGED_SHA" && git fetch --all --tags
+  git checkout --detach "$MERGED_SHA"
+  test "$(git rev-parse HEAD)" = "$MERGED_SHA"
+  docker compose -f docker-compose.yml config >/dev/null
+  docker compose -f docker-compose.yml up -d --remove-orphans
+
+Notes:
+- Use environment-specific compose files/paths that Avner approves.
+- Never deploy by branch name; deploy only by exact merged SHA.
+
 ## 5) Post-deploy verification
 Minimum verification set:
 - API
