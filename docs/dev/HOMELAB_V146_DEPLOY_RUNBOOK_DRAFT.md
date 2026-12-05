@@ -46,18 +46,24 @@ Record required metadata:
 3. Start rollout with controlled restart order (API/MCP/Web) and readiness checks between stages.
 4. Record deployed SHA and effective container image digests.
 
-Draft command template (MUST be validated/adapted by Avner before use):
+NO-GO (explicit): do not execute deploy commands from this draft.
 
-  MERGED_SHA=<exact-merged-sha>
-  test -n "$MERGED_SHA" && git fetch --all --tags
-  git checkout --detach "$MERGED_SHA"
-  test "$(git rev-parse HEAD)" = "$MERGED_SHA"
-  docker compose -f docker-compose.yml config >/dev/null
-  docker compose -f docker-compose.yml up -d --remove-orphans
+Unsafe block removed by review finding:
+- `docker compose ... up ... --remove-orphans` from a generic compose file is forbidden here.
+- Reason: service mismatch can remove unrelated live services (example: Caddy) and break exposure.
+
+Future deploy gate (must be verified by Avner before any production command exists):
+- Use the live project context `app` with `docker-compose.homelab.yml` in the real live path.
+- Compare service list, mounts/volumes, ports/exposure, and network attachments against current live state.
+- Pin exact merged commit SHA and verify CI green for that same SHA before any rollout.
+- Capture and preserve exact image IDs/digests used in rollout and rollback plans.
+- Perform consistent backup for both writers (API + MCP), with checksum manifest.
+- Perform isolated restore rehearsal from that backup set and verify acceptance checks.
+- Define rollback path for both images and state, then validate rollback rehearsal evidence.
 
 Notes:
-- Use environment-specific compose files/paths that Avner approves.
 - Never deploy by branch name; deploy only by exact merged SHA.
+- Do not publish host-specific secrets or personal server details in PR artifacts.
 
 ## 5) Post-deploy verification
 Minimum verification set:
